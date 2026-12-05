@@ -39,18 +39,29 @@
       <h1>Keep your settings the same on every machine.</h1>
       <p class="lead">DBS compares your Claude Code setup, and any program you add, with a private GitHub repo and fixes the differences. It starts with a dry run and changes none of your settings until you say yes.</p>
 
-      <div class="cmd" role="group" aria-label="The command to run in PowerShell">
-        <pre id="cmd" tabindex="0"><code>irm https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1 | iex</code></pre>
-        <p class="cmd-hint">Click the line to select it, press <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste it into PowerShell. This page never touches your clipboard.</p>
-        <p class="cmd-hint warn">Opera or uBlock may warn about a <a class="link" href="#clickfix">ClickFix attack</a> when you copy it. They react to any PowerShell one-liner, so read the script first and allow this site if you trust it.</p>
+      <div class="getit">
+        <a class="btn primary" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">Get dbs.ps1 on GitHub</a>
+        <ol class="mini">
+          <li>Read the file on GitHub, then press <b>Download raw file</b>.</li>
+          <li>Right-click the downloaded <code>dbs.ps1</code> and choose <b>Run with PowerShell</b> (on Windows 11, under <i>Show more options</i>). If Windows asks, choose Run once.</li>
+          <li>The menu opens: type <b>1</b>.</li>
+        </ol>
       </div>
-      <p class="under-cmd">The menu opens: type <strong>1</strong>. <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">Read the script first</a>.</p>
+
+      <details class="oneliner" id="oneline">
+        <summary>Prefer one line? Paste it into PowerShell</summary>
+        <div class="cmd" role="group" aria-label="The command to run in PowerShell">
+          <pre id="cmd" tabindex="0"><code>irm https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1 | iex</code></pre>
+          <p class="cmd-hint">Click the line to select it, press <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste it into PowerShell. This page never touches your clipboard.</p>
+          <p class="cmd-hint warn">Opera or uBlock may warn about a <a class="link" href="#clickfix">ClickFix attack</a> when you copy it. They react to any PowerShell one-liner, so read the script first and allow this site if you trust it.</p>
+        </div>
+      </details>
     </div>
 
     <div class="term" role="img" aria-label="The DBS console: it checks your setup, clears the screen, then shows a numbered menu">
       <div class="term-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="term-title">Windows PowerShell</span></div>
       <div class="screen" aria-hidden="true">
-<pre class="p1"><span class="l" style="--t:.3s"><span class="dim">PS&gt;</span> irm .../dist/dbs.ps1 | iex</span>
+<pre class="p1"><span class="l" style="--t:.3s"><span class="dim">PS&gt;</span> .\dbs.ps1</span>
 <span class="l" style="--t:.5s"> </span>
 <span class="l" style="--t:.9s">  [ <span class="ok">ok</span> ] Checking PowerShell  <span class="dim">(version 5.1)</span></span>
 <span class="l" style="--t:1.4s">  [ <span class="ok">ok</span> ] Reading your settings</span>

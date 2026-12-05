@@ -31,6 +31,16 @@ Describe 'website (docs/)' {
         $Html | Should -Match '<kbd>Ctrl</kbd>'
         $Html | Should -Match 'id="cmd"'
     }
+    It 'makes download-and-run-from-a-file the main route: a GitHub button, then Run with PowerShell' {
+        $Html | Should -Match '<a class="btn primary" href="https://github\.com/Dark1nessss/DBS/blob/main/dist/dbs\.ps1"'
+        $Html | Should -Match 'Download raw file'
+        $Html | Should -Match 'Run with PowerShell'
+    }
+    It 'keeps the one-liner, but only inside a collapsed "prefer one line" section' {
+        $Html | Should -Match '<details[^>]*id="oneline"(?![^>]*open)[^>]*>[\s\S]*?irm https://raw\.githubusercontent\.com/Dark1nessss/DBS/main/dist/dbs\.ps1 \| iex[\s\S]*?</details>'
+        $heroTop = $Html.Substring(0, $Html.IndexOf('id="oneline"'))
+        $heroTop | Should -Not -Match 'irm https://'
+    }
     It 'explains the ClickFix warning some browsers show' {
         $Html | Should -Match 'ClickFix'
     }
