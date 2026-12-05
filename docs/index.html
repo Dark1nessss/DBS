@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBS: keep your settings the same on every machine</title>
+<meta name="description" content="Paste one line of PowerShell, pick a number, and DBS keeps your Claude Code setup (and any program you add) in sync across your machines through a private GitHub repo.">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="theme-color" content="#f3efe6">
+<meta property="og:title" content="DBS: keep your settings the same on every machine">
+<meta property="og:description" content="One line of PowerShell, a numbered menu, and your Claude Code setup matches on every machine.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="bar nav">
+  <div class="wrap bar-row">
+    <a class="mark" href="#top" aria-label="DBS, back to the top">DBS</a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#never">Never synced</a>
+      <a href="#add">Add a program</a>
+      <a href="#safe">Is it safe?</a>
+      <a href="https://github.com/Dark1nessss/DBS">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" id="top" data-enter>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="kicker">For Windows 11 and PowerShell</p>
+      <h1>Keep your settings the same on every machine.</h1>
+      <p class="lead">DBS compares your Claude Code setup, and any program you add, with a private GitHub repo and fixes the differences. It starts with a dry run and changes none of your settings until you say yes.</p>
+
+      <div class="cmd" role="group" aria-label="The command to paste">
+        <pre id="cmd" tabindex="0"><code>irm https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1 | iex</code></pre>
+        <button type="button" class="btn primary" id="copy" aria-label="Copy command" data-label="Copy command">Copy command</button>
+      </div>
+      <p class="under-cmd">Paste it into PowerShell, then type <strong>1</strong>. <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">Read the script first</a>.</p>
+    </div>
+
+    <div class="term" role="img" aria-label="The DBS menu in a PowerShell window">
+<pre aria-hidden="true"><span class="l d1"><span class="dim">PS&gt;</span> irm .../dist/dbs.ps1 | iex</span>
+<span class="l d2"></span>
+<span class="l d2">  <b>DBS - keep your settings in sync</b></span>
+<span class="l d3">  <span class="n">1</span>  Set up this machine</span>
+<span class="l d3">  <span class="n">2</span>  Sync now</span>
+<span class="l d4">  <span class="n">3</span>  Status and conflicts</span>
+<span class="l d4">  <span class="n">4</span>  Resolve a conflict</span>
+<span class="l d5">  <span class="n">5</span>  Add a program</span>
+<span class="l d5">  <span class="n">6</span>  Schedule on/off</span>
+<span class="l d6">  <span class="n">7</span>  Update this tool</span>
+<span class="l d6">  <span class="n">Q</span>  Quit</span>
+<span class="l d7">Type a number: <span class="cursor">1</span></span></pre>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <h3>Paste one line</h3>
+        <p>A numbered menu opens. Pick <em>Set up this machine</em>. DBS checks git and the GitHub CLI, asks you to log in to GitHub once, and fetches your settings from a private repo of yours.</p>
+      </li>
+      <li>
+        <h3>Read the dry run</h3>
+        <p>Before anything changes, DBS lists every file it would copy in either direction. You read it, then answer yes or no.</p>
+      </li>
+      <li>
+        <h3>Forget about it</h3>
+        <p>A scheduled task compares the machine with your repo folder at logon and every 4 hours. A conflict never overwrites anything: you get a notification and choose.</p>
+      </li>
+    </ol>
+
+    <div class="three" aria-label="What DBS compares for every file">
+      <div class="node"><span class="tag">Repo copy</span><p>The version in your data repo.</p></div>
+      <div class="wire" aria-hidden="true"><i></i></div>
+      <div class="node"><span class="tag">This machine</span><p>The file on disk now.</p></div>
+      <div class="wire" aria-hidden="true"><i></i></div>
+      <div class="node"><span class="tag">Last sync</span><p>A hash of what both looked like then.</p></div>
+    </div>
+    <ul class="verdicts">
+      <li><b>Only the repo changed</b> The machine is updated, after a backup.</li>
+      <li><b>Only the machine changed</b> The repo copy is updated. You commit and push it.</li>
+      <li><b>Both changed</b> Conflict. Nothing is touched until you pick a side.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="never">
+  <div class="wrap">
+    <h2>What is synced, and what is never synced</h2>
+    <div class="two">
+      <div class="card">
+        <h3>Synced</h3>
+        <ul>
+          <li>Claude Code <code>settings.json</code>, key by key. Keys you mark as local stay on their machine.</li>
+          <li>Your Claude Code plugin and marketplace list, installed for you on a new machine.</li>
+          <li>Your own Claude Code skills.</li>
+          <li>Any program you add: a file, a folder or a JSON file.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Never synced</h3>
+        <ul>
+          <li><code>.credentials.json</code>, <code>history.jsonl</code>, sessions, caches and pasted-image folders.</li>
+          <li>Any file named like a token, secret or key.</li>
+          <li>Anything with a secret in it: every file is scanned before it goes into your data repo, and a hit is refused.</li>
+          <li>Folders Claude manages itself, such as its account-synced skills.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">These rules are built in. A definition file cannot switch them off.</p>
+  </div>
+</section>
+
+<section id="add">
+  <div class="wrap add-grid">
+    <div>
+      <h2>Add a program</h2>
+      <p>Each program is one small file. Pick <em>Add a program</em> in the menu to get a template, fill in the paths, and sync.</p>
+      <ul class="plain">
+        <li><b>File</b> one file, copied as it is.</li>
+        <li><b>Folder</b> a folder, file by file.</li>
+        <li><b>Json</b> a JSON file, key by key; <code>LocalKeys</code> stay per machine.</li>
+      </ul>
+    </div>
+    <pre class="code" tabindex="0" aria-label="Example program definition"><code>@{
+    Name  = 'windows-terminal'
+    Items = @(
+        @{
+            Id      = 'settings'
+            Type    = 'File'
+            Windows = '%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
+            Repo    = 'windows-terminal/settings.json'
+        }
+    )
+}</code></pre>
+  </div>
+</section>
+
+<section id="safe">
+  <div class="wrap">
+    <h2>Is it safe?</h2>
+    <p class="lead2">The one line downloads a script and runs it, so it is remote code. That is how a one-line install works, so read it first: it is one file, <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">dist/dbs.ps1</a>, built from the readable source in the same repository.</p>
+    <div class="two">
+      <div class="card">
+        <h3>It asks first</h3>
+        <ul>
+          <li>The first run on any machine is a dry run. Nothing changes until you answer yes.</li>
+          <li>Every file it overwrites is copied to a backup folder first.</li>
+          <li>A conflict is never resolved for you.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>It keeps out of your way</h3>
+        <ul>
+          <li>DBS never runs git while syncing: no pull, no commit, no push. You move the repo between machines with your own git.</li>
+          <li>Your settings live in a private repo of yours. The tool is public; your data never is.</li>
+          <li>Syncing itself makes no network calls. Setup, an update you ask for, and installing your plugins do.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap faq-wrap">
+    <h2>Questions</h2>
+    <details>
+      <summary>How do I set up a second machine?</summary>
+      <p>Paste the same line there and pick <em>Set up this machine</em>. Pull your data repo first if you changed things elsewhere, because DBS will not do that for you.</p>
+    </details>
+    <details>
+      <summary>What if the same file changed on two machines?</summary>
+      <p>DBS reports a conflict and touches neither side. Look at the differences, then keep the repo copy or the machine copy.</p>
+    </details>
+    <details>
+      <summary>How do I undo a change?</summary>
+      <p>Every overwritten file was copied to a backup folder first. The folder is listed in the README, and each backup records where it came from.</p>
+    </details>
+    <details>
+      <summary>Does it work on Linux or macOS?</summary>
+      <p>Not yet. It is written for Windows PowerShell 5.1. A Linux version is planned.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot closing">
+  <div class="wrap foot-row">
+    <span>DBS</span>
+    <a href="https://github.com/Dark1nessss/DBS">Source on GitHub</a>
+  </div>
+</footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>

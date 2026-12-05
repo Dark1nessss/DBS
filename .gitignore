@@ -1,0 +1,8 @@
+.env*
+*.log
+local/
+*.credentials*
+.superpowers/
+shots/
+.taste-skill/
+files/
