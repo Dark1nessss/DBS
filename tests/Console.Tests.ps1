@@ -96,8 +96,18 @@ Describe 'single key presses (no Enter) in a real console' {
     }
     It 'only accepts the keys on the menu' {
         $script:keys.Enqueue('3')
-        $null = Read-DbsInput -Prompt 'Choose' -SingleKey -Allowed '1234567q'
+        $null = Read-DbsInput -Prompt 'Choose' -SingleKey -Allowed '1234567q' -NoBack
         Should -Invoke Read-DbsKeyPress -Times 1 -Exactly -ParameterFilter { $Allowed -eq '1234567q' }
+    }
+    It 'every other question also accepts B (back)' {
+        $script:keys.Enqueue('b')
+        Read-DbsInput -Prompt 'Apply? [y/n]' -SingleKey -Allowed 'yn' | Should -Be 'b'
+        Should -Invoke Read-DbsKeyPress -Times 1 -Exactly -ParameterFilter { $Allowed -eq 'ynb' }
+    }
+    It 'a page ends with a Back to the menu footer' {
+        $script:keys.Enqueue('3'); $script:keys.Enqueue('x'); $script:keys.Enqueue('q')
+        $all = @(Show-DbsMenu 6>&1)
+        (($all | Where-Object { $_ -isnot [int] } | ForEach-Object { "$_" }) -join "`n") | Should -Match 'Back to the menu'
     }
     It 'falls back to typing when queued answers exist (tests, unattended runs)' {
         $env:DBS_INPUT = 'abc'
@@ -147,5 +157,20 @@ Describe 'Write-DbsLine' {
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $ForegroundColor -eq 'Red' }
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $ForegroundColor -eq 'Green' }
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $ForegroundColor -eq 'Cyan' }
+    }
+}
+
+Describe 'centring' {
+    It 'indents a block by half of the free width in a real console, and a fixed small indent otherwise' {
+        Mock Get-DbsWidth { 120 }
+        Mock Test-DbsInteractive { $true }
+        (Get-DbsIndent -Width 64).Length | Should -Be 28
+        Mock Test-DbsInteractive { $false }
+        (Get-DbsIndent -Width 64).Length | Should -Be 2
+    }
+    It 'never goes negative in a narrow window' {
+        Mock Get-DbsWidth { 50 }
+        Mock Test-DbsInteractive { $true }
+        (Get-DbsIndent -Width 64).Length | Should -Be 2
     }
 }
