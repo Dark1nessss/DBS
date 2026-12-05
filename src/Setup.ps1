@@ -109,7 +109,7 @@ function Invoke-DbsSetup {
         $clone = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'clone', $DataRepo, $DataRoot)
         if ($clone.ExitCode -ne 0) {
             Write-Host "  Could not clone ${DataRepo}: $($clone.Output)"
-            $answer = Read-DbsInput -Prompt "Create the private repo $DataRepo? [y/N]"
+            $answer = Read-DbsInput -Prompt "Create the private repo $DataRepo? [y/n]" -SingleKey -Allowed 'yn'
             if ($answer -notmatch '^(y|yes)$') { Write-Host '  Nothing was created.'; return $false }
             $create = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'create', $DataRepo, '--private')
             if ($create.ExitCode -ne 0) { Write-Host "  Could not create it: $($create.Output)"; return $false }
@@ -127,7 +127,7 @@ function Invoke-DbsSetup {
     $dry = @(Invoke-DbsSync -DataRoot $DataRoot -DryRun)
     Write-Host (Format-DbsResults $dry)
     if (-not $Confirmed) {
-        $answer = Read-DbsInput -Prompt 'Apply these changes? [y/N]'
+        $answer = Read-DbsInput -Prompt 'Apply these changes? [y/n]' -SingleKey -Allowed 'yn'
         if ($answer -notmatch '^(y|yes)$') { Write-Host '  Nothing applied. Run setup again when you are ready.'; return $false }
     }
     $real = @(Invoke-DbsSync -DataRoot $DataRoot -Confirmed)

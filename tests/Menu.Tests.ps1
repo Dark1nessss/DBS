@@ -32,8 +32,8 @@ Describe 'Show-DbsMenu' {
         $r = Invoke-Menu 'q'
         $r.Code | Should -Be 0
         $r.Output | Should -Match 'DBS - keep your settings in sync'
-        $r.Output | Should -Match '1\s+Set up this machine'
-        $r.Output | Should -Match '7\s+Update this tool'
+        $r.Output | Should -Match '\[1\]\s+Set up this machine'
+        $r.Output | Should -Match '\[7\]\s+Update this tool'
     }
     It '3 runs status once' {
         $null = Invoke-Menu '3;q'
