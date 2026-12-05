@@ -42,6 +42,7 @@
       <div class="cmd" role="group" aria-label="The command to run in PowerShell">
         <pre id="cmd" tabindex="0"><code>irm https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1 | iex</code></pre>
         <p class="cmd-hint">Click the line to select it, press <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste it into PowerShell. This page never touches your clipboard.</p>
+        <p class="cmd-hint warn">Opera or uBlock may warn about a <a class="link" href="#clickfix">ClickFix attack</a> when you copy it. They react to any PowerShell one-liner, so read the script first and allow this site if you trust it.</p>
       </div>
       <p class="under-cmd">The menu opens: type <strong>1</strong>. <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">Read the script first</a>.</p>
     </div>
@@ -207,9 +208,9 @@
       <summary>How do I undo a change?</summary>
       <p>Every overwritten file was copied to a backup folder first. The folder is listed in the README, and each backup records where it came from.</p>
     </details>
-    <details>
+    <details id="clickfix">
       <summary>Why does my browser or ad blocker warn about ClickFix?</summary>
-      <p>ClickFix is a real attack: a page tricks you into running a command it put on your clipboard. Some protections flag any page that shows a PowerShell one-liner. This page never writes to your clipboard, so you select and copy the line yourself, and the script it runs is one readable file you can open first. If you would rather not paste anything, download <a class="link" href="https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1">dist/dbs.ps1</a>, read it, and run it from a file.</p>
+      <p>ClickFix is a real attack: a page tricks you into running a command it put on your clipboard. Protections such as Opera's Paste Protect and uBlock Origin's ClickFix rules react when a PowerShell one-liner is copied from a web page, whoever copies it, so you may see a warning even though nothing here is hidden. This page never writes to your clipboard, so you select and copy the line yourself, and the script it runs is one readable file you can open first. If you would rather not paste anything, download <a class="link" href="https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1">dist/dbs.ps1</a>, read it, and run it from a file.</p>
     </details>
     <details>
       <summary>Does it work on Linux or macOS?</summary>
