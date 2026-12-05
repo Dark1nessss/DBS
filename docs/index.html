@@ -19,7 +19,7 @@
 
 <header class="bar nav">
   <div class="wrap bar-row">
-    <a class="mark" href="#top" aria-label="DBS, back to the top">DBS</a>
+    <a class="mark" href="#top" aria-label="DBS, back to the top"><img src="favicon.svg" alt="" width="26" height="26">DBS</a>
     <nav aria-label="Main">
       <a href="#how">How it works</a>
       <a href="#never">Never synced</a>
@@ -39,32 +39,47 @@
       <h1>Keep your settings the same on every machine.</h1>
       <p class="lead">DBS compares your Claude Code setup, and any program you add, with a private GitHub repo and fixes the differences. It starts with a dry run and changes none of your settings until you say yes.</p>
 
-      <div class="cmd" role="group" aria-label="The command to paste">
+      <div class="cmd" role="group" aria-label="The command to run in PowerShell">
         <pre id="cmd" tabindex="0"><code>irm https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1 | iex</code></pre>
-        <button type="button" class="btn primary" id="copy" aria-label="Copy command" data-label="Copy command">Copy command</button>
+        <p class="cmd-hint">Click the line to select it, press <kbd>Ctrl</kbd>+<kbd>C</kbd>, then paste it into PowerShell. This page never touches your clipboard.</p>
       </div>
-      <p class="under-cmd">Paste it into PowerShell, then type <strong>1</strong>. <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">Read the script first</a>.</p>
+      <p class="under-cmd">The menu opens: type <strong>1</strong>. <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">Read the script first</a>.</p>
     </div>
 
-    <div class="term" role="img" aria-label="The DBS menu in a PowerShell window">
-<pre aria-hidden="true"><span class="l d1"><span class="dim">PS&gt;</span> irm .../dist/dbs.ps1 | iex</span>
-<span class="l d2"></span>
-<span class="l d2">  <b>DBS - keep your settings in sync</b></span>
-<span class="l d3">  <span class="n">1</span>  Set up this machine</span>
-<span class="l d3">  <span class="n">2</span>  Sync now</span>
-<span class="l d4">  <span class="n">3</span>  Status and conflicts</span>
-<span class="l d4">  <span class="n">4</span>  Resolve a conflict</span>
-<span class="l d5">  <span class="n">5</span>  Add a program</span>
-<span class="l d5">  <span class="n">6</span>  Schedule on/off</span>
-<span class="l d6">  <span class="n">7</span>  Update this tool</span>
-<span class="l d6">  <span class="n">Q</span>  Quit</span>
-<span class="l d7">Type a number: <span class="cursor">1</span></span></pre>
+    <div class="term" role="img" aria-label="The DBS console: it checks your setup, clears the screen, then shows a numbered menu">
+      <div class="term-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="term-title">Windows PowerShell</span></div>
+      <div class="screen" aria-hidden="true">
+<pre class="p1"><span class="l" style="--t:.3s"><span class="dim">PS&gt;</span> irm .../dist/dbs.ps1 | iex</span>
+<span class="l" style="--t:.5s"> </span>
+<span class="l" style="--t:.9s">  [ <span class="ok">ok</span> ] Checking PowerShell  <span class="dim">(version 5.1)</span></span>
+<span class="l" style="--t:1.4s">  [ <span class="ok">ok</span> ] Reading your settings</span>
+<span class="l" style="--t:1.9s">  [ <span class="ok">ok</span> ] Loading built-in programs  <span class="dim">(1 found)</span></span>
+<span class="l" style="--t:2.4s">  [ <span class="ok">ok</span> ] Looking at the last sync</span></pre>
+<div class="p2"><pre class="logo"><span class="l logo-1" style="--t:0s">   ____  ____  ____</span>
+<span class="l logo-1" style="--t:.05s">  |  _ \| __ )/ ___|</span>
+<span class="l logo-2" style="--t:.1s">  | | | |  _ \___ \</span>
+<span class="l logo-2" style="--t:.15s">  | |_| | |_) |___) |</span>
+<span class="l logo-3" style="--t:.2s">  |____/|____/|____/</span></pre>
+<pre class="menu"><span class="l" style="--t:.3s"> </span>
+<span class="l" style="--t:.35s">  <b>DBS - keep your settings in sync</b></span>
+<span class="l" style="--t:.45s">  <span class="n">1</span>  Set up this machine</span>
+<span class="l" style="--t:.55s">  <span class="n">2</span>  Sync now</span>
+<span class="l" style="--t:.65s">  <span class="n">3</span>  Status and conflicts</span>
+<span class="l" style="--t:.75s">  <span class="n">4</span>  Resolve a conflict</span>
+<span class="l" style="--t:.85s">  <span class="n">5</span>  Add a program</span>
+<span class="l" style="--t:.95s">  <span class="n">6</span>  Schedule on/off</span>
+<span class="l" style="--t:1.05s">  <span class="n">7</span>  Update this tool</span>
+<span class="l" style="--t:1.15s">  <span class="n">Q</span>  Quit</span>
+<span class="l" style="--t:1.3s"> </span>
+<span class="l" style="--t:1.4s">Type a number: <span class="cursor">1</span></span></pre></div>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="how">
   <div class="wrap">
+    <p class="eyebrow">01 &middot; The flow</p>
     <h2>How it works</h2>
     <ol class="steps">
       <li>
@@ -98,6 +113,7 @@
 
 <section id="never">
   <div class="wrap">
+    <p class="eyebrow">02 &middot; The rules</p>
     <h2>What is synced, and what is never synced</h2>
     <div class="two">
       <div class="card">
@@ -109,7 +125,7 @@
           <li>Any program you add: a file, a folder or a JSON file.</li>
         </ul>
       </div>
-      <div class="card">
+      <div class="card bad">
         <h3>Never synced</h3>
         <ul>
           <li><code>.credentials.json</code>, <code>history.jsonl</code>, sessions, caches and pasted-image folders.</li>
@@ -126,6 +142,7 @@
 <section id="add">
   <div class="wrap add-grid">
     <div>
+      <p class="eyebrow">03 &middot; Extend it</p>
       <h2>Add a program</h2>
       <p>Each program is one small file. Pick <em>Add a program</em> in the menu to get a template, fill in the paths, and sync.</p>
       <ul class="plain">
@@ -150,6 +167,7 @@
 
 <section id="safe">
   <div class="wrap">
+    <p class="eyebrow">04 &middot; Trust</p>
     <h2>Is it safe?</h2>
     <p class="lead2">The one line downloads a script and runs it, so it is remote code. That is how a one-line install works, so read it first: it is one file, <a class="link" href="https://github.com/Dark1nessss/DBS/blob/main/dist/dbs.ps1">dist/dbs.ps1</a>, built from the readable source in the same repository.</p>
     <div class="two">
@@ -175,6 +193,7 @@
 
 <section id="faq">
   <div class="wrap faq-wrap">
+    <p class="eyebrow">05 &middot; Questions</p>
     <h2>Questions</h2>
     <details>
       <summary>How do I set up a second machine?</summary>
@@ -187,6 +206,10 @@
     <details>
       <summary>How do I undo a change?</summary>
       <p>Every overwritten file was copied to a backup folder first. The folder is listed in the README, and each backup records where it came from.</p>
+    </details>
+    <details>
+      <summary>Why does my browser or ad blocker warn about ClickFix?</summary>
+      <p>ClickFix is a real attack: a page tricks you into running a command it put on your clipboard. Some protections flag any page that shows a PowerShell one-liner. This page never writes to your clipboard, so you select and copy the line yourself, and the script it runs is one readable file you can open first. If you would rather not paste anything, download <a class="link" href="https://raw.githubusercontent.com/Dark1nessss/DBS/main/dist/dbs.ps1">dist/dbs.ps1</a>, read it, and run it from a file.</p>
     </details>
     <details>
       <summary>Does it work on Linux or macOS?</summary>

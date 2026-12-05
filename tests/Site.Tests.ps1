@@ -22,8 +22,22 @@ Describe 'website (docs/)' {
         $Html | Should -Match '<title>[^<]+</title>'
         ([regex]::Matches($Html, '<h1[\s>]')).Count | Should -Be 1
     }
-    It 'has a copy button with an accessible name' {
-        $Html | Should -Match '<button[^>]*aria-label="Copy command"'
+    It 'never writes to the visitor''s clipboard (browser protections flag a page that puts a PowerShell command there)' {
+        $Js | Should -Not -Match '(?i)clipboard|execCommand|\.copy\('
+        $Html | Should -Not -Match '(?i)id="copy"|Copy command|navigator\.clipboard|oncopy'
+    }
+    It 'lets the visitor select the command themselves and says how' {
+        $Css | Should -Match 'user-select:\s*all'
+        $Html | Should -Match '<kbd>Ctrl</kbd>'
+        $Html | Should -Match 'id="cmd"'
+    }
+    It 'explains the ClickFix warning some browsers show' {
+        $Html | Should -Match 'ClickFix'
+    }
+    It 'previews the real console: loader steps, logo and menu' {
+        $Html | Should -Match 'Checking PowerShell'
+        $Html | Should -Match '\|____/'
+        $Html | Should -Match '\[\s*<span[^>]*>ok</span>\s*\]|\[ok\]'
     }
     It 'makes no requests to other sites: only github.com links, no http://, no CDN' {
         $Html | Should -Not -Match 'http://'

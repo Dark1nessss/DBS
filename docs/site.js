@@ -1,32 +1,13 @@
-// The only script on the page: the Copy button. Nothing is sent anywhere.
+// The only script on the page: clicking the command selects it so you can copy it yourself.
+// It only changes the text selection: nothing is copied for you and nothing is sent anywhere.
 (function () {
-  var button = document.getElementById('copy');
   var source = document.getElementById('cmd');
-  if (!button || !source) return;
-  var label = button.getAttribute('data-label') || 'Copy command';
-  var timer;
-
-  function done(text) {
-    button.textContent = text;
-    clearTimeout(timer);
-    timer = setTimeout(function () { button.textContent = label; }, 2200);
-  }
-
-  function selectText() {
+  if (!source) return;
+  source.addEventListener('click', function () {
     var range = document.createRange();
     range.selectNodeContents(source);
     var sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
-  }
-
-  button.addEventListener('click', function () {
-    var text = source.textContent.trim();
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(function () { done('Copied'); }, function () { selectText(); done('Press Ctrl+C'); });
-    } else {
-      selectText();
-      try { done(document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C'); } catch (e) { done('Press Ctrl+C'); }
-    }
   });
 })();

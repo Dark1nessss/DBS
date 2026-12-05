@@ -141,22 +141,80 @@ function Read-DbsInput {
     return (Read-Host $Prompt)
 }
 
+function Test-DbsInteractive {
+    # True only in a real console with a person at it: never when answers are queued (DBS_INPUT) or output is redirected.
+    if ($null -ne $env:DBS_INPUT) { return $false }
+    try { return ([Environment]::UserInteractive -and -not [Console]::IsOutputRedirected -and -not [Console]::IsInputRedirected) } catch { return $false }
+}
+
+function Show-DbsLoader {
+    # A short start-up check list. Each step really reads something; the spinner is only there so it is readable.
+    $steps = @(
+        @{ Label = 'Checking PowerShell';       Run = { "version $($PSVersionTable.PSVersion)" } },
+        @{ Label = 'Reading your settings';     Run = { $c = Get-DbsConfig; if ($c.DataRepo) { $c.DataRepo } else { 'no data repo chosen yet' } } },
+        @{ Label = 'Loading built-in programs'; Run = { $n = @(Get-ChildItem -LiteralPath (Get-DbsBuiltinDir) -Filter *.psd1 -ErrorAction SilentlyContinue).Count; "$n found" } },
+        @{ Label = 'Looking at the last sync';  Run = {
+                $p = Join-Path (Get-DbsLocalDir) 'last-run.json'
+                if (Test-Path -LiteralPath $p) { 'last run ' + ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($p))).Time -replace 'T', ' ').Substring(0, 16) } else { 'no sync has run yet' } } }
+    )
+    $frames = '|', '/', '-', '\'
+    Write-Host ''
+    foreach ($s in $steps) {
+        $detail = ''; $ok = $true
+        try { $detail = [string](& $s.Run) } catch { $ok = $false; $detail = $_.Exception.Message }
+        foreach ($i in 0..5) {
+            Write-Host -NoNewline ("`r  [ $($frames[$i % 4]) ] $($s.Label)...".PadRight(60))
+            Start-Sleep -Milliseconds 45
+        }
+        if ($ok) { Write-Host -NoNewline "`r  [" ; Write-Host -NoNewline 'ok' -ForegroundColor Green; Write-Host "] $($s.Label)  ($detail)" }
+        else { Write-Host -NoNewline "`r  ["; Write-Host -NoNewline '!!' -ForegroundColor Red; Write-Host "] $($s.Label)  ($detail)" }
+    }
+    Start-Sleep -Milliseconds 350
+    Clear-Host
+}
+
+function Show-DbsBanner {
+    Clear-Host
+    Write-Host ''
+    Write-Host ''
+    Write-Host '   ____  ____  ____'          -ForegroundColor Red
+    Write-Host '  |  _ \| __ )/ ___|'         -ForegroundColor Red
+    Write-Host '  | | | |  _ \\___ \'         -ForegroundColor Yellow
+    Write-Host '  | |_| | |_) |___) |'        -ForegroundColor Yellow
+    Write-Host '  |____/|____/|____/'         -ForegroundColor DarkYellow
+    Write-Host ''
+}
+
+function Write-DbsMenuItem {
+    param([string]$Key, [string]$Label, [bool]$Colour)
+    if ($Colour) {
+        Write-Host -NoNewline '  '; Write-Host -NoNewline $Key -ForegroundColor Yellow; Write-Host "  $Label"
+    } else {
+        Write-Host "  $Key  $Label"
+    }
+}
+
 function Show-DbsMenu {
     $wrong = 0
+    if (Test-DbsInteractive) { Show-DbsLoader }
     while ($true) {
+        $ui = Test-DbsInteractive
+        if ($ui) { Show-DbsBanner }
         Write-Host ''
-        Write-Host '  DBS - keep your settings in sync'
-        Write-Host '  1  Set up this machine'
-        Write-Host '  2  Sync now'
-        Write-Host '  3  Status and conflicts'
-        Write-Host '  4  Resolve a conflict'
-        Write-Host '  5  Add a program'
-        Write-Host '  6  Schedule on/off'
-        Write-Host '  7  Update this tool'
-        Write-Host '  Q  Quit'
+        if ($ui) { Write-Host '  DBS - keep your settings in sync' -ForegroundColor White } else { Write-Host '  DBS - keep your settings in sync' }
+        Write-DbsMenuItem '1' 'Set up this machine' $ui
+        Write-DbsMenuItem '2' 'Sync now' $ui
+        Write-DbsMenuItem '3' 'Status and conflicts' $ui
+        Write-DbsMenuItem '4' 'Resolve a conflict' $ui
+        Write-DbsMenuItem '5' 'Add a program' $ui
+        Write-DbsMenuItem '6' 'Schedule on/off' $ui
+        Write-DbsMenuItem '7' 'Update this tool' $ui
+        Write-DbsMenuItem 'Q' 'Quit' $ui
+        if ($ui) { Write-Host '' }
         $choice = Read-DbsInput -Prompt 'Type a number'
         if ($null -eq $choice) { return 1 }
         $choice = $choice.Trim().ToLowerInvariant()
+        if ($ui -and $choice -ne 'q') { Write-Host '' }
         try {
             switch ($choice) {
                 '1' { $wrong = 0; Invoke-DbsCommand -Command setup | Out-String -Stream | ForEach-Object { Write-Host $_ } }
@@ -199,6 +257,8 @@ function Show-DbsMenu {
         } catch {
             Write-Host "ERROR: $($_.Exception.Message)"
         }
+        # In a real console the next redraw clears the screen, so let the person read the result first.
+        if ($ui) { [void](Read-Host '  Press Enter to go back to the menu') }
     }
 }
 
