@@ -109,6 +109,7 @@ function Invoke-DbsSetup {
         $clone = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'clone', $DataRepo, $DataRoot)
         if ($clone.ExitCode -ne 0) {
             Write-DbsLine "  Could not clone ${DataRepo}: $($clone.Output)"
+            Show-DbsPage 'Set up this machine: create the data repo'
             $answer = Read-DbsInput -Prompt "Create the private repo $DataRepo? [y/n]" -SingleKey -Allowed 'yn'
             if ($answer -notmatch '^(y|yes)$') { Write-DbsLine '  Nothing was created.'; return $false }
             $create = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'create', $DataRepo, '--private')
@@ -125,10 +126,16 @@ function Invoke-DbsSetup {
 
     Write-DbsLine '[5/6] First sync (a dry run first: nothing changes until you say yes)'
     $dry = @(Invoke-DbsSync -DataRoot $DataRoot -DryRun)
-    Write-DbsLine (Format-DbsResults $dry)
     if (-not $Confirmed) {
+        # The question gets a page of its own: what would change, then yes or no.
+        Show-DbsPage 'Set up this machine: review the changes'
+        Write-DbsLine (Format-DbsResults $dry)
+        Write-DbsLine ''
         $answer = Read-DbsInput -Prompt 'Apply these changes? [y/n]' -SingleKey -Allowed 'yn'
         if ($answer -notmatch '^(y|yes)$') { Write-DbsLine '  Nothing applied. Run setup again when you are ready.'; return $false }
+        Show-DbsPage 'Set up this machine: applying'
+    } else {
+        Write-DbsLine (Format-DbsResults $dry)
     }
     $real = @(Invoke-DbsSync -DataRoot $DataRoot -Confirmed)
     Write-DbsLine (Format-DbsResults $real)

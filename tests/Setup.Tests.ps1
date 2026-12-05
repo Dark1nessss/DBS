@@ -167,3 +167,22 @@ Describe 'Invoke-DbsSetup' {
         Should -Invoke Update-DbsSelf -Times 1 -Exactly
     }
 }
+
+Describe 'the accept-or-not question is its own page' {
+    It 'shows a page for the review and another for applying, when interactive and not pre-confirmed' {
+        Mock Test-DbsInteractive { $true }
+        Mock Show-DbsPage {}
+        Mock Read-DbsKeyPress { 'y' }
+        Mock Write-Host {}
+        Mock Invoke-DbsExternal { [pscustomobject]@{ ExitCode = 0; Output = 'https://github.com/a/b.git' } }
+        Mock Install-DbsSelf { 'C:\x\dbs.ps1' }
+        Mock Set-DbsConfig {}
+        Mock Register-DbsSchedule {}
+        Mock Invoke-DbsSync { @() }
+        $data = Join-Path $TestDrive 'datapage'; New-Item -ItemType Directory -Path $data | Out-Null
+        $env:DBS_INPUT = $null
+        $null = Invoke-DbsSetup -DataRepo 'a/b' -DataRoot $data
+        Should -Invoke Show-DbsPage -Times 1 -Exactly -ParameterFilter { $Title -like '*review*' }
+        Should -Invoke Show-DbsPage -Times 1 -Exactly -ParameterFilter { $Title -like '*applying*' }
+    }
+}

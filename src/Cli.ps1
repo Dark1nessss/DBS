@@ -40,6 +40,7 @@ function Invoke-DbsCommand {
                 if ($Scheduled -or -not [Environment]::UserInteractive) {
                     Write-DbsLog -Message "first run on this machine: run 'dbs sync' once interactively" -Level WARN
                 } elseif ((Read-DbsInput -Prompt 'This is the first run on this machine. Apply these changes? [y/n]' -SingleKey -Allowed 'yn') -match '^(y|yes)$') {
+                    Show-DbsPage 'Sync now: applying'
                     Format-DbsResults @(Invoke-DbsSync -DataRoot $DataRoot -Confirmed)
                 }
             }
