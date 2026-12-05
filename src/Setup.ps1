@@ -66,75 +66,75 @@ function Invoke-DbsSetup {
     if (-not $DataRepo) { $DataRepo = $cfg.DataRepo }
     if (-not $DataRoot) { $DataRoot = $cfg.DataRoot }
 
-    Write-Host '[1/6] Checking git and the GitHub CLI'
+    Write-DbsLine '[1/6] Checking git and the GitHub CLI'
     foreach ($tool in @(@('git', 'Git.Git'), @('gh', 'GitHub.cli'))) {
         if ((Invoke-DbsExternal -File $tool[0] -Arguments @('--version')).ExitCode -eq 0) { continue }
-        Write-Host "  $($tool[0]) is missing; installing it with winget..."
+        Write-DbsLine "  $($tool[0]) is missing; installing it with winget..."
         [void](Invoke-DbsExternal -File 'winget' -Arguments @('install', '--id', $tool[1], '-e', '--accept-source-agreements', '--accept-package-agreements'))
         if ((Invoke-DbsExternal -File $tool[0] -Arguments @('--version')).ExitCode -ne 0) {
-            Write-Host "  Could not get $($tool[0]). Install it by hand (or open a new PowerShell window if it was just installed) and run setup again. Nothing was changed."
+            Write-DbsLine "  Could not get $($tool[0]). Install it by hand (or open a new PowerShell window if it was just installed) and run setup again. Nothing was changed."
             return $false
         }
     }
 
-    Write-Host '[2/6] Checking your GitHub login'
+    Write-DbsLine '[2/6] Checking your GitHub login'
     if ((Invoke-DbsExternal -File 'gh' -Arguments @('auth', 'status')).ExitCode -ne 0) {
-        Write-Host '  You are not logged in to GitHub. Run: gh auth login   then run setup again. Nothing was changed.'
+        Write-DbsLine '  You are not logged in to GitHub. Run: gh auth login   then run setup again. Nothing was changed.'
         return $false
     }
 
     if (-not $DataRepo) {
         $who = Invoke-DbsExternal -File 'gh' -Arguments @('api', 'user', '-q', '.login')
         if ($who.ExitCode -ne 0 -or -not $who.Output) {
-            Write-Host '  Could not read your GitHub user name. Run setup again with -DataRepo <you>/<repo>. Nothing was changed.'
+            Write-DbsLine '  Could not read your GitHub user name. Run setup again with -DataRepo <you>/<repo>. Nothing was changed.'
             return $false
         }
         $DataRepo = "$($who.Output.Trim())/dbs-data"
     }
 
-    Write-Host "[3/6] Data repo $DataRepo -> $DataRoot"
+    Write-DbsLine "[3/6] Data repo $DataRepo -> $DataRoot"
     if (Test-Path -LiteralPath $DataRoot) {
         $isRepo = Invoke-DbsExternal -File 'git' -Arguments @('-C', $DataRoot, 'rev-parse', '--is-inside-work-tree')
         $origin = $null
         if ($isRepo.ExitCode -eq 0) { $origin = Invoke-DbsExternal -File 'git' -Arguments @('-C', $DataRoot, 'remote', 'get-url', 'origin') }
         if ($isRepo.ExitCode -ne 0 -or $origin.ExitCode -ne 0 -or $origin.Output -notmatch [regex]::Escape($DataRepo)) {
-            Write-Host "  $DataRoot already exists and is not the data repo ($DataRepo); nothing was changed."
+            Write-DbsLine "  $DataRoot already exists and is not the data repo ($DataRepo); nothing was changed."
             return $false
         }
         $st = Invoke-DbsExternal -File 'git' -Arguments @('-C', $DataRoot, 'status', '--porcelain')
-        if ($st.Output) { Write-Host '  The data folder has uncommitted changes; leaving them alone (this tool never pulls or commits).' }
+        if ($st.Output) { Write-DbsLine '  The data folder has uncommitted changes; leaving them alone (this tool never pulls or commits).' }
     } else {
         $parent = Split-Path -Parent $DataRoot
         if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
         $clone = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'clone', $DataRepo, $DataRoot)
         if ($clone.ExitCode -ne 0) {
-            Write-Host "  Could not clone ${DataRepo}: $($clone.Output)"
+            Write-DbsLine "  Could not clone ${DataRepo}: $($clone.Output)"
             $answer = Read-DbsInput -Prompt "Create the private repo $DataRepo? [y/n]" -SingleKey -Allowed 'yn'
-            if ($answer -notmatch '^(y|yes)$') { Write-Host '  Nothing was created.'; return $false }
+            if ($answer -notmatch '^(y|yes)$') { Write-DbsLine '  Nothing was created.'; return $false }
             $create = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'create', $DataRepo, '--private')
-            if ($create.ExitCode -ne 0) { Write-Host "  Could not create it: $($create.Output)"; return $false }
+            if ($create.ExitCode -ne 0) { Write-DbsLine "  Could not create it: $($create.Output)"; return $false }
             $clone = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'clone', $DataRepo, $DataRoot)
-            if ($clone.ExitCode -ne 0) { Write-Host "  Created, but could not clone it: $($clone.Output)"; return $false }
+            if ($clone.ExitCode -ne 0) { Write-DbsLine "  Created, but could not clone it: $($clone.Output)"; return $false }
         }
     }
 
-    Write-Host '[4/6] Saving settings and installing this tool locally'
+    Write-DbsLine '[4/6] Saving settings and installing this tool locally'
     Set-DbsConfig -DataRoot $DataRoot -DataRepo $DataRepo
-    try { $installed = Install-DbsSelf } catch { Write-Host "  $($_.Exception.Message)"; return $false }
-    Write-Host "  installed: $installed"
+    try { $installed = Install-DbsSelf } catch { Write-DbsLine "  $($_.Exception.Message)"; return $false }
+    Write-DbsLine "  installed: $installed"
 
-    Write-Host '[5/6] First sync (a dry run first: nothing changes until you say yes)'
+    Write-DbsLine '[5/6] First sync (a dry run first: nothing changes until you say yes)'
     $dry = @(Invoke-DbsSync -DataRoot $DataRoot -DryRun)
-    Write-Host (Format-DbsResults $dry)
+    Write-DbsLine (Format-DbsResults $dry)
     if (-not $Confirmed) {
         $answer = Read-DbsInput -Prompt 'Apply these changes? [y/n]' -SingleKey -Allowed 'yn'
-        if ($answer -notmatch '^(y|yes)$') { Write-Host '  Nothing applied. Run setup again when you are ready.'; return $false }
+        if ($answer -notmatch '^(y|yes)$') { Write-DbsLine '  Nothing applied. Run setup again when you are ready.'; return $false }
     }
     $real = @(Invoke-DbsSync -DataRoot $DataRoot -Confirmed)
-    Write-Host (Format-DbsResults $real)
+    Write-DbsLine (Format-DbsResults $real)
 
-    Write-Host '[6/6] Scheduling the sync (at logon, then every 4 hours)'
+    Write-DbsLine '[6/6] Scheduling the sync (at logon, then every 4 hours)'
     Register-DbsSchedule -ScriptPath $installed
-    Write-Host 'Done.'
+    Write-DbsLine 'Done.'
     return $true
 }

@@ -910,6 +910,33 @@ function Write-DbsMenuItem {
     }
 }
 
+function Write-DbsLine {
+    # One line (or several) of output. Plain text anywhere but a real console; coloured by what it says there.
+    param([AllowEmptyString()][string]$Text = '')
+    if (-not (Test-DbsInteractive)) { Write-Host $Text; return }
+    foreach ($line in ($Text -split "\r?\n")) {
+        $colour = 'Gray'
+        if     ($line -match '^\[\d+/\d+\]')                                                                  { $colour = 'Cyan' }
+        elseif ($line -match '(?i)\b(could not|not logged in|failed|error|conflict|missing|refused)\b|nothing was changed') { $colour = 'Red' }
+        elseif ($line -match '^\s*(Done\.|Everything is in sync|No conflicts|installed:)|scheduled task|^\s*Nothing (applied|was created)') { $colour = 'Green' }
+        elseif ($line -match '(?i)uncommitted|plugin|warn|nothing chosen|nothing changed')                    { $colour = 'Yellow' }
+        Write-Host $line -ForegroundColor $colour
+    }
+}
+
+function Show-DbsPage {
+    # Every action gets its own cleared screen with a title, like a page of its own.
+    param([string]$Title)
+    if (-not (Test-DbsInteractive)) { return }
+    Clear-Host
+    Write-Host ''
+    Write-Host -NoNewline '  DBS' -ForegroundColor Red
+    Write-Host -NoNewline '  >  ' -ForegroundColor DarkGray
+    Write-Host $Title -ForegroundColor White
+    Write-DbsRule $true
+    Write-Host ''
+}
+
 function Write-DbsWorking {
     param([bool]$Colour)
     if ($Colour) { Write-Host '  Working, please wait...' -ForegroundColor Yellow }
@@ -955,39 +982,42 @@ function Show-DbsMenu {
             if ($ui -and $choice -ne 'q') { Write-Host '' }
             try {
                 switch ($choice) {
-                    '1' { $wrong = 0; Write-DbsWorking $ui; Invoke-DbsCommand -Command setup | Out-String -Stream | ForEach-Object { Write-Host $_ } }
-                    '2' { $wrong = 0; Write-DbsWorking $ui; Invoke-DbsCommand -Command sync | Out-String -Stream | ForEach-Object { Write-Host $_ } }
-                    '3' { $wrong = 0; Invoke-DbsCommand -Command status | Out-String -Stream | ForEach-Object { Write-Host $_ } }
+                    '1' { $wrong = 0; Show-DbsPage 'Set up this machine'; Write-DbsWorking $ui; Invoke-DbsCommand -Command setup | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
+                    '2' { $wrong = 0; Show-DbsPage 'Sync now'; Write-DbsWorking $ui; Invoke-DbsCommand -Command sync | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
+                    '3' { $wrong = 0; Show-DbsPage 'Status and conflicts'; Invoke-DbsCommand -Command status | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
                     '4' {
                         $wrong = 0
+                        Show-DbsPage 'Resolve a conflict'
                         $name = Read-DbsInput -Prompt 'Which item? (program/item, for example claude/settings)'
-                        if (-not $name) { Write-Host 'Nothing chosen.'; break }
-                        Invoke-DbsCommand -Command diff -Name $name | Out-String -Stream | ForEach-Object { Write-Host $_ }
+                        if (-not $name) { Write-DbsLine 'Nothing chosen.'; break }
+                        Invoke-DbsCommand -Command diff -Name $name | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
                         $use = Read-DbsInput -Prompt 'Keep which side? [r] repo  [m] machine' -SingleKey -Allowed 'rm'
                         $u = if ($use) { $use.Trim().ToLowerInvariant() } else { '' }
                         if ($u -eq 'r') { $u = 'repo' } elseif ($u -eq 'm') { $u = 'machine' }
                         if ($u -eq 'repo' -or $u -eq 'machine') {
-                            Invoke-DbsCommand -Command resolve -Name $name -Use $u | Out-String -Stream | ForEach-Object { Write-Host $_ }
-                        } else { Write-Host 'Nothing changed (answer repo or machine).' }
+                            Invoke-DbsCommand -Command resolve -Name $name -Use $u | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
+                        } else { Write-DbsLine 'Nothing changed (answer repo or machine).' }
                     }
                     '5' {
                         $wrong = 0
+                        Show-DbsPage 'Add a program'
                         $name = Read-DbsInput -Prompt 'Name of the program (letters, digits, - _ .)'
-                        if (-not $name) { Write-Host 'Nothing chosen.'; break }
-                        Invoke-DbsCommand -Command add -Name $name | Out-String -Stream | ForEach-Object { Write-Host $_ }
+                        if (-not $name) { Write-DbsLine 'Nothing chosen.'; break }
+                        Invoke-DbsCommand -Command add -Name $name | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
                     }
                     '6' {
                         $wrong = 0
+                        Show-DbsPage 'Schedule on/off'
                         $onoff = Read-DbsInput -Prompt 'Schedule: [1] on  [0] off' -SingleKey -Allowed '10'
                         $o = if ($onoff) { $onoff.Trim().ToLowerInvariant() } else { '' }
                         if ($o -eq 'on' -or $o -eq '1') {
-                            Invoke-DbsCommand -Command install-schedule | Out-String -Stream | ForEach-Object { Write-Host $_ }
+                            Invoke-DbsCommand -Command install-schedule | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
                         } elseif ($o -eq 'off' -or $o -eq '0') {
                             Unregister-DbsSchedule
-                            Write-Host "scheduled task 'DBS Sync' removed"
-                        } else { Write-Host 'Nothing changed (answer on or off).' }
+                            Write-DbsLine "scheduled task 'DBS Sync' removed"
+                        } else { Write-DbsLine 'Nothing changed (answer on or off).' }
                     }
-                    '7' { $wrong = 0; Write-DbsWorking $ui; Invoke-DbsCommand -Command update | Out-String -Stream | ForEach-Object { Write-Host $_ } }
+                    '7' { $wrong = 0; Show-DbsPage 'Update this tool'; Write-DbsWorking $ui; Invoke-DbsCommand -Command update | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
                     'q' { return 0 }
                     default {
                         Write-Host 'Please type a number from the list.'
@@ -996,7 +1026,7 @@ function Show-DbsMenu {
                     }
                 }
             } catch {
-                Write-Host "ERROR: $($_.Exception.Message)"
+                Write-DbsLine "ERROR: $($_.Exception.Message)"
             }
             # In a real console the next redraw clears the screen, so let the person read the result first.
             if ($ui) {
@@ -1055,10 +1085,10 @@ function Start-Dbs {
         if ($script:DbsCommands -notcontains $command) {
             Write-Host "ERROR: unknown command '$command'"; Write-DbsUsage; return 1
         }
-        Invoke-DbsCommand -Command $command @p | Out-String -Stream | ForEach-Object { Write-Host $_ }
+        Invoke-DbsCommand -Command $command @p | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
         return 0
     } catch {
-        Write-Host "ERROR: $($_.Exception.Message)"
+        Write-DbsLine "ERROR: $($_.Exception.Message)"
         return 1
     }
 }
@@ -1132,76 +1162,76 @@ function Invoke-DbsSetup {
     if (-not $DataRepo) { $DataRepo = $cfg.DataRepo }
     if (-not $DataRoot) { $DataRoot = $cfg.DataRoot }
 
-    Write-Host '[1/6] Checking git and the GitHub CLI'
+    Write-DbsLine '[1/6] Checking git and the GitHub CLI'
     foreach ($tool in @(@('git', 'Git.Git'), @('gh', 'GitHub.cli'))) {
         if ((Invoke-DbsExternal -File $tool[0] -Arguments @('--version')).ExitCode -eq 0) { continue }
-        Write-Host "  $($tool[0]) is missing; installing it with winget..."
+        Write-DbsLine "  $($tool[0]) is missing; installing it with winget..."
         [void](Invoke-DbsExternal -File 'winget' -Arguments @('install', '--id', $tool[1], '-e', '--accept-source-agreements', '--accept-package-agreements'))
         if ((Invoke-DbsExternal -File $tool[0] -Arguments @('--version')).ExitCode -ne 0) {
-            Write-Host "  Could not get $($tool[0]). Install it by hand (or open a new PowerShell window if it was just installed) and run setup again. Nothing was changed."
+            Write-DbsLine "  Could not get $($tool[0]). Install it by hand (or open a new PowerShell window if it was just installed) and run setup again. Nothing was changed."
             return $false
         }
     }
 
-    Write-Host '[2/6] Checking your GitHub login'
+    Write-DbsLine '[2/6] Checking your GitHub login'
     if ((Invoke-DbsExternal -File 'gh' -Arguments @('auth', 'status')).ExitCode -ne 0) {
-        Write-Host '  You are not logged in to GitHub. Run: gh auth login   then run setup again. Nothing was changed.'
+        Write-DbsLine '  You are not logged in to GitHub. Run: gh auth login   then run setup again. Nothing was changed.'
         return $false
     }
 
     if (-not $DataRepo) {
         $who = Invoke-DbsExternal -File 'gh' -Arguments @('api', 'user', '-q', '.login')
         if ($who.ExitCode -ne 0 -or -not $who.Output) {
-            Write-Host '  Could not read your GitHub user name. Run setup again with -DataRepo <you>/<repo>. Nothing was changed.'
+            Write-DbsLine '  Could not read your GitHub user name. Run setup again with -DataRepo <you>/<repo>. Nothing was changed.'
             return $false
         }
         $DataRepo = "$($who.Output.Trim())/dbs-data"
     }
 
-    Write-Host "[3/6] Data repo $DataRepo -> $DataRoot"
+    Write-DbsLine "[3/6] Data repo $DataRepo -> $DataRoot"
     if (Test-Path -LiteralPath $DataRoot) {
         $isRepo = Invoke-DbsExternal -File 'git' -Arguments @('-C', $DataRoot, 'rev-parse', '--is-inside-work-tree')
         $origin = $null
         if ($isRepo.ExitCode -eq 0) { $origin = Invoke-DbsExternal -File 'git' -Arguments @('-C', $DataRoot, 'remote', 'get-url', 'origin') }
         if ($isRepo.ExitCode -ne 0 -or $origin.ExitCode -ne 0 -or $origin.Output -notmatch [regex]::Escape($DataRepo)) {
-            Write-Host "  $DataRoot already exists and is not the data repo ($DataRepo); nothing was changed."
+            Write-DbsLine "  $DataRoot already exists and is not the data repo ($DataRepo); nothing was changed."
             return $false
         }
         $st = Invoke-DbsExternal -File 'git' -Arguments @('-C', $DataRoot, 'status', '--porcelain')
-        if ($st.Output) { Write-Host '  The data folder has uncommitted changes; leaving them alone (this tool never pulls or commits).' }
+        if ($st.Output) { Write-DbsLine '  The data folder has uncommitted changes; leaving them alone (this tool never pulls or commits).' }
     } else {
         $parent = Split-Path -Parent $DataRoot
         if ($parent -and -not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
         $clone = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'clone', $DataRepo, $DataRoot)
         if ($clone.ExitCode -ne 0) {
-            Write-Host "  Could not clone ${DataRepo}: $($clone.Output)"
+            Write-DbsLine "  Could not clone ${DataRepo}: $($clone.Output)"
             $answer = Read-DbsInput -Prompt "Create the private repo $DataRepo? [y/n]" -SingleKey -Allowed 'yn'
-            if ($answer -notmatch '^(y|yes)$') { Write-Host '  Nothing was created.'; return $false }
+            if ($answer -notmatch '^(y|yes)$') { Write-DbsLine '  Nothing was created.'; return $false }
             $create = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'create', $DataRepo, '--private')
-            if ($create.ExitCode -ne 0) { Write-Host "  Could not create it: $($create.Output)"; return $false }
+            if ($create.ExitCode -ne 0) { Write-DbsLine "  Could not create it: $($create.Output)"; return $false }
             $clone = Invoke-DbsExternal -File 'gh' -Arguments @('repo', 'clone', $DataRepo, $DataRoot)
-            if ($clone.ExitCode -ne 0) { Write-Host "  Created, but could not clone it: $($clone.Output)"; return $false }
+            if ($clone.ExitCode -ne 0) { Write-DbsLine "  Created, but could not clone it: $($clone.Output)"; return $false }
         }
     }
 
-    Write-Host '[4/6] Saving settings and installing this tool locally'
+    Write-DbsLine '[4/6] Saving settings and installing this tool locally'
     Set-DbsConfig -DataRoot $DataRoot -DataRepo $DataRepo
-    try { $installed = Install-DbsSelf } catch { Write-Host "  $($_.Exception.Message)"; return $false }
-    Write-Host "  installed: $installed"
+    try { $installed = Install-DbsSelf } catch { Write-DbsLine "  $($_.Exception.Message)"; return $false }
+    Write-DbsLine "  installed: $installed"
 
-    Write-Host '[5/6] First sync (a dry run first: nothing changes until you say yes)'
+    Write-DbsLine '[5/6] First sync (a dry run first: nothing changes until you say yes)'
     $dry = @(Invoke-DbsSync -DataRoot $DataRoot -DryRun)
-    Write-Host (Format-DbsResults $dry)
+    Write-DbsLine (Format-DbsResults $dry)
     if (-not $Confirmed) {
         $answer = Read-DbsInput -Prompt 'Apply these changes? [y/n]' -SingleKey -Allowed 'yn'
-        if ($answer -notmatch '^(y|yes)$') { Write-Host '  Nothing applied. Run setup again when you are ready.'; return $false }
+        if ($answer -notmatch '^(y|yes)$') { Write-DbsLine '  Nothing applied. Run setup again when you are ready.'; return $false }
     }
     $real = @(Invoke-DbsSync -DataRoot $DataRoot -Confirmed)
-    Write-Host (Format-DbsResults $real)
+    Write-DbsLine (Format-DbsResults $real)
 
-    Write-Host '[6/6] Scheduling the sync (at logon, then every 4 hours)'
+    Write-DbsLine '[6/6] Scheduling the sync (at logon, then every 4 hours)'
     Register-DbsSchedule -ScriptPath $installed
-    Write-Host 'Done.'
+    Write-DbsLine 'Done.'
     return $true
 }
 

@@ -63,7 +63,11 @@ Describe 'the menu in a real console (interactive)' {
         Should -Invoke Invoke-DbsCommand -Times 1 -Exactly -ParameterFilter { $Command -eq 'status' }
         Should -Invoke Read-DbsKeyPress -Times 1 -Exactly
         Should -Invoke Read-Host -Times 0 -Exactly
-        Should -Invoke Clear-Host -Times 3 -Scope It
+        Should -Invoke Clear-Host -Times 4 -Scope It   # loader, banner, the action's own page, banner again
+    }
+    It 'gives every action its own page: a cleared screen with a DBS > title, and no menu on it' {
+        $r = Invoke-Menu '2;q'
+        $r.Output | Should -Match 'DBS\s+>\s+Sync now'
     }
     It 'does not wait when quitting' {
         $null = Invoke-Menu 'q'
@@ -122,5 +126,26 @@ Describe 'the menu looks like a menu (colour aside, the text is the same everywh
         $r = Invoke-Menu 'q'
         $r.Output | Should -Match 'Data repo:'
         $r.Output | Should -Match 'Last sync:'
+    }
+}
+
+Describe 'Write-DbsLine' {
+    It 'writes the text unchanged and without colour when not interactive' {
+        $env:DBS_INPUT = 'q'
+        try {
+            Mock Write-Host {}
+            Write-DbsLine '  Could not clone x'
+            Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $Object -eq '  Could not clone x' -and -not $ForegroundColor }
+        } finally { $env:DBS_INPUT = $null }
+    }
+    It 'colours problems red, successes green and step headings cyan in a real console' {
+        Mock Test-DbsInteractive { $true }
+        Mock Write-Host {}
+        Write-DbsLine '  Could not clone x'
+        Write-DbsLine 'Done.'
+        Write-DbsLine '[1/6] Checking git'
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $ForegroundColor -eq 'Red' }
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $ForegroundColor -eq 'Green' }
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $ForegroundColor -eq 'Cyan' }
     }
 }

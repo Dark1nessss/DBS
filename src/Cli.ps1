@@ -229,6 +229,33 @@ function Write-DbsMenuItem {
     }
 }
 
+function Write-DbsLine {
+    # One line (or several) of output. Plain text anywhere but a real console; coloured by what it says there.
+    param([AllowEmptyString()][string]$Text = '')
+    if (-not (Test-DbsInteractive)) { Write-Host $Text; return }
+    foreach ($line in ($Text -split "\r?\n")) {
+        $colour = 'Gray'
+        if     ($line -match '^\[\d+/\d+\]')                                                                  { $colour = 'Cyan' }
+        elseif ($line -match '(?i)\b(could not|not logged in|failed|error|conflict|missing|refused)\b|nothing was changed') { $colour = 'Red' }
+        elseif ($line -match '^\s*(Done\.|Everything is in sync|No conflicts|installed:)|scheduled task|^\s*Nothing (applied|was created)') { $colour = 'Green' }
+        elseif ($line -match '(?i)uncommitted|plugin|warn|nothing chosen|nothing changed')                    { $colour = 'Yellow' }
+        Write-Host $line -ForegroundColor $colour
+    }
+}
+
+function Show-DbsPage {
+    # Every action gets its own cleared screen with a title, like a page of its own.
+    param([string]$Title)
+    if (-not (Test-DbsInteractive)) { return }
+    Clear-Host
+    Write-Host ''
+    Write-Host -NoNewline '  DBS' -ForegroundColor Red
+    Write-Host -NoNewline '  >  ' -ForegroundColor DarkGray
+    Write-Host $Title -ForegroundColor White
+    Write-DbsRule $true
+    Write-Host ''
+}
+
 function Write-DbsWorking {
     param([bool]$Colour)
     if ($Colour) { Write-Host '  Working, please wait...' -ForegroundColor Yellow }
@@ -274,39 +301,42 @@ function Show-DbsMenu {
             if ($ui -and $choice -ne 'q') { Write-Host '' }
             try {
                 switch ($choice) {
-                    '1' { $wrong = 0; Write-DbsWorking $ui; Invoke-DbsCommand -Command setup | Out-String -Stream | ForEach-Object { Write-Host $_ } }
-                    '2' { $wrong = 0; Write-DbsWorking $ui; Invoke-DbsCommand -Command sync | Out-String -Stream | ForEach-Object { Write-Host $_ } }
-                    '3' { $wrong = 0; Invoke-DbsCommand -Command status | Out-String -Stream | ForEach-Object { Write-Host $_ } }
+                    '1' { $wrong = 0; Show-DbsPage 'Set up this machine'; Write-DbsWorking $ui; Invoke-DbsCommand -Command setup | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
+                    '2' { $wrong = 0; Show-DbsPage 'Sync now'; Write-DbsWorking $ui; Invoke-DbsCommand -Command sync | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
+                    '3' { $wrong = 0; Show-DbsPage 'Status and conflicts'; Invoke-DbsCommand -Command status | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
                     '4' {
                         $wrong = 0
+                        Show-DbsPage 'Resolve a conflict'
                         $name = Read-DbsInput -Prompt 'Which item? (program/item, for example claude/settings)'
-                        if (-not $name) { Write-Host 'Nothing chosen.'; break }
-                        Invoke-DbsCommand -Command diff -Name $name | Out-String -Stream | ForEach-Object { Write-Host $_ }
+                        if (-not $name) { Write-DbsLine 'Nothing chosen.'; break }
+                        Invoke-DbsCommand -Command diff -Name $name | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
                         $use = Read-DbsInput -Prompt 'Keep which side? [r] repo  [m] machine' -SingleKey -Allowed 'rm'
                         $u = if ($use) { $use.Trim().ToLowerInvariant() } else { '' }
                         if ($u -eq 'r') { $u = 'repo' } elseif ($u -eq 'm') { $u = 'machine' }
                         if ($u -eq 'repo' -or $u -eq 'machine') {
-                            Invoke-DbsCommand -Command resolve -Name $name -Use $u | Out-String -Stream | ForEach-Object { Write-Host $_ }
-                        } else { Write-Host 'Nothing changed (answer repo or machine).' }
+                            Invoke-DbsCommand -Command resolve -Name $name -Use $u | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
+                        } else { Write-DbsLine 'Nothing changed (answer repo or machine).' }
                     }
                     '5' {
                         $wrong = 0
+                        Show-DbsPage 'Add a program'
                         $name = Read-DbsInput -Prompt 'Name of the program (letters, digits, - _ .)'
-                        if (-not $name) { Write-Host 'Nothing chosen.'; break }
-                        Invoke-DbsCommand -Command add -Name $name | Out-String -Stream | ForEach-Object { Write-Host $_ }
+                        if (-not $name) { Write-DbsLine 'Nothing chosen.'; break }
+                        Invoke-DbsCommand -Command add -Name $name | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
                     }
                     '6' {
                         $wrong = 0
+                        Show-DbsPage 'Schedule on/off'
                         $onoff = Read-DbsInput -Prompt 'Schedule: [1] on  [0] off' -SingleKey -Allowed '10'
                         $o = if ($onoff) { $onoff.Trim().ToLowerInvariant() } else { '' }
                         if ($o -eq 'on' -or $o -eq '1') {
-                            Invoke-DbsCommand -Command install-schedule | Out-String -Stream | ForEach-Object { Write-Host $_ }
+                            Invoke-DbsCommand -Command install-schedule | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
                         } elseif ($o -eq 'off' -or $o -eq '0') {
                             Unregister-DbsSchedule
-                            Write-Host "scheduled task 'DBS Sync' removed"
-                        } else { Write-Host 'Nothing changed (answer on or off).' }
+                            Write-DbsLine "scheduled task 'DBS Sync' removed"
+                        } else { Write-DbsLine 'Nothing changed (answer on or off).' }
                     }
-                    '7' { $wrong = 0; Write-DbsWorking $ui; Invoke-DbsCommand -Command update | Out-String -Stream | ForEach-Object { Write-Host $_ } }
+                    '7' { $wrong = 0; Show-DbsPage 'Update this tool'; Write-DbsWorking $ui; Invoke-DbsCommand -Command update | Out-String -Stream | ForEach-Object { Write-DbsLine $_ } }
                     'q' { return 0 }
                     default {
                         Write-Host 'Please type a number from the list.'
@@ -315,7 +345,7 @@ function Show-DbsMenu {
                     }
                 }
             } catch {
-                Write-Host "ERROR: $($_.Exception.Message)"
+                Write-DbsLine "ERROR: $($_.Exception.Message)"
             }
             # In a real console the next redraw clears the screen, so let the person read the result first.
             if ($ui) {
@@ -374,10 +404,10 @@ function Start-Dbs {
         if ($script:DbsCommands -notcontains $command) {
             Write-Host "ERROR: unknown command '$command'"; Write-DbsUsage; return 1
         }
-        Invoke-DbsCommand -Command $command @p | Out-String -Stream | ForEach-Object { Write-Host $_ }
+        Invoke-DbsCommand -Command $command @p | Out-String -Stream | ForEach-Object { Write-DbsLine $_ }
         return 0
     } catch {
-        Write-Host "ERROR: $($_.Exception.Message)"
+        Write-DbsLine "ERROR: $($_.Exception.Message)"
         return 1
     }
 }
